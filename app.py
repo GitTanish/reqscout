@@ -63,7 +63,8 @@ STUDIO_CSS = """<style>
 
 /* Override Streamlit default chrome */
 .stApp { background-color: var(--bg); color: var(--ink); font-family: var(--sans); }
-header[data-testid="stHeader"] { background: transparent; height: 2.2rem; }
+header[data-testid="stHeader"] { background: transparent; height: 2.6rem; }
+[data-testid="stDecoration"] { display: none; }
 .block-container { padding-top: 1.2rem; padding-bottom: 3rem; max-width: 1560px; }
 
 /* Top Observatory Bar */
@@ -430,7 +431,7 @@ def render_graph_svg(
 
         r = cfg["r"]
         lbl = html.escape(cfg["label"])
-        pill_w = max(56, int(len(lbl) * 6.0 + 12))
+        pill_w = max(64, int(len(lbl) * 6.8 + 16))
         is_active = (nid == current_node or nid == paused_node)
         kind = cfg.get("cls", "")
 
@@ -472,8 +473,8 @@ def render_graph_svg(
         # Place labels above upper-row nodes and below main/lower-row nodes to keep edges clear
         label_y = -(r + 12) if cfg["y"] < 150 else (r + 20)
         if not cfg.get("terminal"):
-            elems.append(f'<rect x="{-pill_w / 2:.1f}" y="{label_y - 12}" width="{pill_w}" height="16" rx="2" fill="rgba(255,255,255,0.96)" stroke="{lbg_stroke}" stroke-width="1" class="rs-lbg"/>')
-        elems.append(f'<text y="{label_y}" fill="{lbl_fill}" font-family="JetBrains Mono,monospace" font-size="9.5" class="rs-lbl" text-anchor="middle">{lbl}</text>')
+            elems.append(f'<rect x="{-pill_w / 2:.1f}" y="{label_y - 14}" width="{pill_w}" height="19" rx="2" fill="rgba(255,255,255,0.96)" stroke="{lbg_stroke}" stroke-width="1" class="rs-lbg"/>')
+        elems.append(f'<text y="{label_y}" fill="{lbl_fill}" font-family="JetBrains Mono,monospace" font-size="11" class="rs-lbl" text-anchor="middle">{lbl}</text>')
 
         # Show xN badge when a loop or parallel Send() node runs > 1 time
         cnt = node_counts.get(nid, 0)
@@ -481,7 +482,7 @@ def render_graph_svg(
             elems.append(
                 f'<g transform="translate({r + 2},{-r - 2})">'
                 f'<circle r="8.5" fill="#b91c1c" stroke="#ffffff" stroke-width="1.4"/>'
-                f'<text y="3" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="700">x{cnt}</text>'
+                f'<text y="3" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">x{cnt}</text>'
                 f'</g>'
             )
 
@@ -515,13 +516,13 @@ def render_graph_svg(
         '<g aria-hidden="true">'
         '<line x1="20" y1="210" x2="1100" y2="210" stroke="rgba(25,25,24,0.14)" stroke-width="1" stroke-dasharray="8 6" class="rs-axis"/>'
         '<rect x="116" y="34" width="228" height="94" rx="3" fill="rgba(154,52,18,0.03)" stroke="rgba(154,52,18,0.5)" stroke-width="1.2" stroke-dasharray="6 4 2 4" class="rs-zone hitl"/>'
-        '<text x="126" y="49" fill="#9a3412" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel hitl">HITL Checkpoints (interrupt)</text>'
+        '<text x="126" y="49" fill="#9a3412" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel hitl">HITL Checkpoints (interrupt)</text>'
         '<rect x="348" y="42" width="218" height="322" rx="3" fill="rgba(25,25,24,0.015)" stroke="rgba(25,25,24,0.34)" stroke-width="1.2" stroke-dasharray="6 4 2 4" class="rs-zone"/>'
-        '<text x="358" y="57" fill="#525866" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel">Bounded Retrieval Loop</text>'
+        '<text x="358" y="57" fill="#525866" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel">Bounded Retrieval Loop</text>'
         '<rect x="684" y="42" width="318" height="92" rx="3" fill="rgba(25,25,24,0.015)" stroke="rgba(25,25,24,0.34)" stroke-width="1.2" stroke-dasharray="6 4 2 4" class="rs-zone"/>'
-        '<text x="694" y="57" fill="#525866" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel">Parallel Map-Reduce &amp; Verify</text>'
+        '<text x="694" y="57" fill="#525866" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel">Parallel Map-Reduce &amp; Verify</text>'
         '<rect x="590" y="324" width="150" height="82" rx="3" fill="rgba(185,28,28,0.03)" stroke="rgba(185,28,28,0.52)" stroke-width="1.2" stroke-dasharray="5 3" class="rs-zone fail"/>'
-        '<text x="600" y="339" fill="#b91c1c" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel fail">Zero-Results Fallback</text>'
+        '<text x="600" y="339" fill="#b91c1c" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel fail">Zero-Results Fallback</text>'
         '</g>'
         f'<g>{"".join(edge_parts)}</g>'
         f'<g>{"".join(node_parts)}</g>'
@@ -538,6 +539,21 @@ def render_ribbon_html(elapsed: float, active_stage: str, postings: int, tool_ca
         f'<div class="rs-tcell"><span class="rs-tlabel">postings</span><span class="rs-tval">{postings}</span></div>'
         f'<div class="rs-tcell"><span class="rs-tlabel">tool calls</span><span class="rs-tval">{tool_calls}</span></div>'
         f'<div class="rs-tcell"><span class="rs-tlabel">retries</span><span class="rs-tval">{retries}</span></div>'
+        '</div>'
+    )
+
+
+def render_topbar_html(status: str, thread_id: Optional[str]) -> str:
+    led_cls = "rs-led paused" if status == "paused" else ("rs-led err" if status == "error" else "rs-led")
+    return (
+        '<div class="rs-topbar">'
+        '<div class="rs-brand">'
+        '<h1>ReqScout</h1>'
+        '<span class="rs-sep"></span>'
+        '<span class="rs-sub">Talent Market Observatory</span>'
+        '<span class="rs-tag">LangGraph HITL</span>'
+        '</div>'
+        f'<div class="rs-status"><span class="{led_cls}"></span><span>thread: {html.escape(thread_id or "ready")}</span></div>'
         '</div>'
     )
 
@@ -621,6 +637,7 @@ def run_graph_stream(
     svg_slot,
     log_slot,
     pill_slot,
+    topbar_slot,
 ) -> None:
     """Streams graph node updates live into the observatory SVG, telemetry ribbon, and event log."""
     graph = get_compiled_graph()
@@ -640,6 +657,10 @@ def run_graph_stream(
         # Slots stay on .markdown: .html() iframes collapse the width:100% SVG
         # to zero height in this Streamlit version (verified by screenshot).
         pill_slot.markdown(render_panel_head_html(st.session_state.status), unsafe_allow_html=True)
+        topbar_slot.markdown(
+            render_topbar_html(st.session_state.status, st.session_state.thread_id),
+            unsafe_allow_html=True,
+        )
         ribbon_slot.markdown(
             render_ribbon_html(
                 elapsed=st.session_state.elapsed,
@@ -768,19 +789,10 @@ def run_graph_stream(
 st.html(STUDIO_CSS)
 init_session_state()
 
-# Topbar
-led_cls = "rs-led paused" if st.session_state.status == "paused" else ("rs-led err" if st.session_state.status == "error" else "rs-led")
-thread_label = st.session_state.thread_id or "ready"
-st.markdown(
-    '<div class="rs-topbar">'
-    '<div class="rs-brand">'
-    '<h1>ReqScout</h1>'
-    '<span class="rs-sep"></span>'
-    '<span class="rs-sub">Talent Market Observatory</span>'
-    '<span class="rs-tag">LangGraph HITL</span>'
-    '</div>'
-    f'<div class="rs-status"><span class="{led_cls}"></span><span>thread: {html.escape(thread_label)}</span></div>'
-    '</div>',
+# Topbar (repainted via slot during runs so thread/status stay live)
+topbar_slot = st.empty()
+topbar_slot.markdown(
+    render_topbar_html(st.session_state.status, st.session_state.thread_id),
     unsafe_allow_html=True,
 )
 
@@ -914,6 +926,7 @@ if run_clicked and raw_query.strip():
         svg_slot=svg_slot,
         log_slot=log_slot,
         pill_slot=pill_slot,
+        topbar_slot=topbar_slot,
     )
     st.rerun()
 
@@ -949,7 +962,7 @@ with left_col:
                         "tag": "resume",
                         "msg": f"Answers submitted: {ans.strip()[:80]}",
                     })
-                    run_graph_stream(Command(resume=ans.strip()), ribbon_slot, svg_slot, log_slot, pill_slot)
+                    run_graph_stream(Command(resume=ans.strip()), ribbon_slot, svg_slot, log_slot, pill_slot, topbar_slot)
                     st.rerun()
 
         elif itype == "plan_approval":
@@ -970,7 +983,7 @@ with left_col:
                         "tag": "resume",
                         "msg": f"Plan decision: {reply[:60]}",
                     })
-                    run_graph_stream(Command(resume=reply), ribbon_slot, svg_slot, log_slot, pill_slot)
+                    run_graph_stream(Command(resume=reply), ribbon_slot, svg_slot, log_slot, pill_slot, topbar_slot)
                     st.rerun()
 
     final_state = st.session_state.final_state
@@ -1000,7 +1013,8 @@ with left_col:
         with tab_brief:
             # Render as Markdown (not raw HTML) so headings/bullets format correctly
             # and any HTML in LLM-generated text is sanitized by Streamlit.
-            st.markdown(final_state.get("brief_markdown", "") or "_No brief generated._")
+            with st.container(border=True):
+                st.markdown(final_state.get("brief_markdown", "") or "_No brief generated._")
             st.download_button(
                 "Download brief.md",
                 data=final_state.get("brief_markdown", ""),
