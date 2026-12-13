@@ -398,14 +398,21 @@ def render_graph_svg(
         is_branch = GRAPH_NODES[a]["y"] != GRAPH_NODES[b]["y"]
         is_lit = (a, b) in visited_edges
 
+        # Inline stroke/width mirror the CSS classes so edges can never
+        # fall back to default black fills if a stylesheet fails to load.
         if is_lit:
             cls = "rs-edge lit-fail" if is_fail else ("rs-edge lit-hitl" if is_hitl else "rs-edge lit")
             marker = "url(#arr-red)" if is_fail else ("url(#arr-amber)" if is_hitl else "url(#arr-blue)")
+            stroke = "#b91c1c" if is_fail else ("#9a3412" if is_hitl else "#1a4480")
+            width, dash = "2.35", ""
         else:
             cls = f"rs-edge {'branch' if is_branch else ''} {'fail' if is_fail else ''}".strip()
             marker = "url(#arr-fail)" if is_fail else "url(#arr-pencil)"
+            stroke = "rgba(185,28,28,0.45)" if is_fail else ("rgba(25,25,24,0.34)" if is_branch else "rgba(25,25,24,0.44)")
+            width = "1.4"
+            dash = ' stroke-dasharray="5 4"' if (is_branch or is_fail) else ""
 
-        edge_parts.append(f'<path d="{d}" class="{cls}" marker-end="{marker}"/>')
+        edge_parts.append(f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{width}" stroke-linecap="round"{dash} class="{cls}" marker-end="{marker}"/>')
 
     node_parts: List[str] = []
     for nid, cfg in GRAPH_NODES.items():
@@ -425,22 +432,48 @@ def render_graph_svg(
         lbl = html.escape(cfg["label"])
         pill_w = max(56, int(len(lbl) * 6.0 + 12))
         is_active = (nid == current_node or nid == paused_node)
+        kind = cfg.get("cls", "")
+
+        # Inline colors mirror the CSS classes (black-fill insurance, see edges).
+        if cfg.get("terminal"):
+            core_fill = core_stroke = dot_fill = lbl_fill = lbg_stroke = "#111827"
+            ring_stroke = "none"
+        elif nid == paused_node or (kind == "hitl" and nid in visited_nodes):
+            core_fill, core_stroke, dot_fill, lbl_fill, lbg_stroke, ring_stroke = (
+                "rgba(154,52,18,0.14)", "#9a3412", "#9a3412", "#9a3412", "#9a3412", "rgba(154,52,18,0.55)")
+        elif kind == "hitl":
+            core_fill, core_stroke, dot_fill, lbl_fill, lbg_stroke, ring_stroke = (
+                "#ffffff", "#9a3412", "#9a3412", "#9a3412", "rgba(154,52,18,0.45)", "rgba(154,52,18,0.32)")
+        elif kind == "fail" and nid in visited_nodes:
+            core_fill, core_stroke, dot_fill, lbl_fill, lbg_stroke, ring_stroke = (
+                "rgba(185,28,28,0.14)", "#b91c1c", "#b91c1c", "#b91c1c", "#b91c1c", "rgba(185,28,28,0.55)")
+        elif kind == "fail":
+            core_fill, core_stroke, dot_fill, lbl_fill, lbg_stroke, ring_stroke = (
+                "#ffffff", "#b91c1c", "#b91c1c", "#b91c1c", "rgba(185,28,28,0.45)", "rgba(185,28,28,0.32)")
+        elif nid in visited_nodes:
+            core_fill, core_stroke, dot_fill, lbl_fill, lbg_stroke, ring_stroke = (
+                "rgba(26,68,128,0.11)", "#1a4480", "#1a4480", "#1a4480", "#1a4480", "rgba(26,68,128,0.55)")
+        else:
+            core_fill, core_stroke, dot_fill, lbl_fill, lbg_stroke, ring_stroke = (
+                "#ffffff", "#111827", "#111827", "#111827", "rgba(17,24,39,0.28)", "rgba(17,24,39,0.22)")
 
         elems = []
         if is_active:
-            elems.append(f'<circle r="{r + 8}" class="rs-halo"/>')
+            halo_color = "#9a3412" if nid == paused_node else "#1a4480"
+            elems.append(f'<circle r="{r + 8}" fill="none" stroke="{halo_color}" stroke-width="1.8" stroke-dasharray="6 3" class="rs-halo"/>')
         if not cfg.get("terminal"):
-            elems.append(f'<circle r="{r + 3.5}" class="rs-ring"/>')
-        elems.append(f'<circle r="{r}" class="rs-core"/>')
+            ring_dash = "" if nid in visited_nodes else ' stroke-dasharray="4 3"'
+            elems.append(f'<circle r="{r + 3.5}" fill="none" stroke="{ring_stroke}" stroke-width="1"{ring_dash} class="rs-ring"/>')
+        elems.append(f'<circle r="{r}" fill="{core_fill}" stroke="{core_stroke}" stroke-width="1.6" class="rs-core"/>')
         if not cfg.get("terminal"):
             dot_r = 4.2 if is_active else 3.0
-            elems.append(f'<circle r="{dot_r}" class="rs-dot"/>')
+            elems.append(f'<circle r="{dot_r}" fill="{dot_fill}" class="rs-dot"/>')
 
         # Place labels above upper-row nodes and below main/lower-row nodes to keep edges clear
         label_y = -(r + 12) if cfg["y"] < 150 else (r + 20)
         if not cfg.get("terminal"):
-            elems.append(f'<rect x="{-pill_w / 2:.1f}" y="{label_y - 12}" width="{pill_w}" height="16" class="rs-lbg"/>')
-        elems.append(f'<text y="{label_y}" class="rs-lbl" text-anchor="middle">{lbl}</text>')
+            elems.append(f'<rect x="{-pill_w / 2:.1f}" y="{label_y - 12}" width="{pill_w}" height="16" rx="2" fill="rgba(255,255,255,0.96)" stroke="{lbg_stroke}" stroke-width="1" class="rs-lbg"/>')
+        elems.append(f'<text y="{label_y}" fill="{lbl_fill}" font-family="JetBrains Mono,monospace" font-size="9.5" class="rs-lbl" text-anchor="middle">{lbl}</text>')
 
         # Show xN badge when a loop or parallel Send() node runs > 1 time
         cnt = node_counts.get(nid, 0)
@@ -480,15 +513,15 @@ def render_graph_svg(
         '<path d="M 1.5 2 L 9.8 6 L 1.8 10" fill="none" stroke="#b91c1c" stroke-width="1.75" stroke-linecap="round"/></marker>'
         '</defs>'
         '<g aria-hidden="true">'
-        '<line x1="20" y1="210" x2="1100" y2="210" class="rs-axis"/>'
-        '<rect x="116" y="34" width="228" height="94" class="rs-zone hitl"/>'
-        '<text x="126" y="49" class="rs-zlabel hitl">HITL Checkpoints (interrupt)</text>'
-        '<rect x="348" y="42" width="218" height="322" class="rs-zone"/>'
-        '<text x="358" y="57" class="rs-zlabel">Bounded Retrieval Loop</text>'
-        '<rect x="684" y="42" width="318" height="92" class="rs-zone"/>'
-        '<text x="694" y="57" class="rs-zlabel">Parallel Map-Reduce &amp; Verify</text>'
-        '<rect x="590" y="324" width="150" height="82" class="rs-zone fail"/>'
-        '<text x="600" y="339" class="rs-zlabel fail">Zero-Results Fallback</text>'
+        '<line x1="20" y1="210" x2="1100" y2="210" stroke="rgba(25,25,24,0.14)" stroke-width="1" stroke-dasharray="8 6" class="rs-axis"/>'
+        '<rect x="116" y="34" width="228" height="94" rx="3" fill="rgba(154,52,18,0.03)" stroke="rgba(154,52,18,0.5)" stroke-width="1.2" stroke-dasharray="6 4 2 4" class="rs-zone hitl"/>'
+        '<text x="126" y="49" fill="#9a3412" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel hitl">HITL Checkpoints (interrupt)</text>'
+        '<rect x="348" y="42" width="218" height="322" rx="3" fill="rgba(25,25,24,0.015)" stroke="rgba(25,25,24,0.34)" stroke-width="1.2" stroke-dasharray="6 4 2 4" class="rs-zone"/>'
+        '<text x="358" y="57" fill="#525866" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel">Bounded Retrieval Loop</text>'
+        '<rect x="684" y="42" width="318" height="92" rx="3" fill="rgba(25,25,24,0.015)" stroke="rgba(25,25,24,0.34)" stroke-width="1.2" stroke-dasharray="6 4 2 4" class="rs-zone"/>'
+        '<text x="694" y="57" fill="#525866" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel">Parallel Map-Reduce &amp; Verify</text>'
+        '<rect x="590" y="324" width="150" height="82" rx="3" fill="rgba(185,28,28,0.03)" stroke="rgba(185,28,28,0.52)" stroke-width="1.2" stroke-dasharray="5 3" class="rs-zone fail"/>'
+        '<text x="600" y="339" fill="#b91c1c" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="600" letter-spacing="1.1" class="rs-zlabel fail">Zero-Results Fallback</text>'
         '</g>'
         f'<g>{"".join(edge_parts)}</g>'
         f'<g>{"".join(node_parts)}</g>'
@@ -593,6 +626,8 @@ def run_graph_stream(
     st.session_state.error_msg = None
 
     def _paint() -> None:
+        # Slots stay on .markdown: .html() iframes collapse the width:100% SVG
+        # to zero height in this Streamlit version (verified by screenshot).
         ribbon_slot.markdown(
             render_ribbon_html(
                 elapsed=st.session_state.elapsed,
@@ -718,7 +753,7 @@ def run_graph_stream(
 
 
 # --- Page Render ---
-st.markdown(STUDIO_CSS, unsafe_allow_html=True)
+st.html(STUDIO_CSS)
 init_session_state()
 
 # Topbar
