@@ -542,6 +542,16 @@ def render_ribbon_html(elapsed: float, active_stage: str, postings: int, tool_ca
     )
 
 
+def render_panel_head_html(status: str) -> str:
+    return (
+        '<div class="rs-panel" style="margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;">'
+        '<div class="rs-panel-head">'
+        '<div><span class="rs-panel-title">Observatory</span><span class="rs-panel-sub">live trace of src/graph.py</span></div>'
+        f'<span class="rs-pill {html.escape(status)}">{html.escape(status)}</span>'
+        '</div></div>'
+    )
+
+
 def render_event_log_html(events: List[Dict[str, str]]) -> str:
     if not events:
         return '<div class="rs-log-list"><div style="padding:18px;text-align:center;color:#8b92a1;">No events yet.</div></div>'
@@ -610,6 +620,7 @@ def run_graph_stream(
     ribbon_slot,
     svg_slot,
     log_slot,
+    pill_slot,
 ) -> None:
     """Streams graph node updates live into the observatory SVG, telemetry ribbon, and event log."""
     graph = get_compiled_graph()
@@ -628,6 +639,7 @@ def run_graph_stream(
     def _paint() -> None:
         # Slots stay on .markdown: .html() iframes collapse the width:100% SVG
         # to zero height in this Streamlit version (verified by screenshot).
+        pill_slot.markdown(render_panel_head_html(st.session_state.status), unsafe_allow_html=True)
         ribbon_slot.markdown(
             render_ribbon_html(
                 elapsed=st.session_state.elapsed,
@@ -794,15 +806,8 @@ with st.form("scout_form", clear_on_submit=False):
 left_col, right_col = st.columns([2.6, 1.0], gap="medium")
 
 with left_col:
-    pill_state = st.session_state.status
-    st.markdown(
-        '<div class="rs-panel" style="margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;">'
-        '<div class="rs-panel-head">'
-        '<div><span class="rs-panel-title">Observatory</span><span class="rs-panel-sub">live trace of src/graph.py</span></div>'
-        f'<span class="rs-pill {pill_state}">{pill_state}</span>'
-        '</div></div>',
-        unsafe_allow_html=True,
-    )
+    pill_slot = st.empty()
+    pill_slot.markdown(render_panel_head_html(st.session_state.status), unsafe_allow_html=True)
     ribbon_slot = st.empty()
     svg_slot = st.empty()
     st.markdown(
@@ -855,6 +860,7 @@ with right_col:
                 st.rerun()
 
 # Render current snapshot before handling new run / resume triggers
+pill_slot.markdown(render_panel_head_html(st.session_state.status), unsafe_allow_html=True)
 ribbon_slot.markdown(
     render_ribbon_html(
         elapsed=st.session_state.elapsed,
@@ -907,6 +913,7 @@ if run_clicked and raw_query.strip():
         ribbon_slot=ribbon_slot,
         svg_slot=svg_slot,
         log_slot=log_slot,
+        pill_slot=pill_slot,
     )
     st.rerun()
 
@@ -942,7 +949,7 @@ with left_col:
                         "tag": "resume",
                         "msg": f"Answers submitted: {ans.strip()[:80]}",
                     })
-                    run_graph_stream(Command(resume=ans.strip()), ribbon_slot, svg_slot, log_slot)
+                    run_graph_stream(Command(resume=ans.strip()), ribbon_slot, svg_slot, log_slot, pill_slot)
                     st.rerun()
 
         elif itype == "plan_approval":
@@ -963,7 +970,7 @@ with left_col:
                         "tag": "resume",
                         "msg": f"Plan decision: {reply[:60]}",
                     })
-                    run_graph_stream(Command(resume=reply), ribbon_slot, svg_slot, log_slot)
+                    run_graph_stream(Command(resume=reply), ribbon_slot, svg_slot, log_slot, pill_slot)
                     st.rerun()
 
     final_state = st.session_state.final_state
