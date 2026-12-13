@@ -201,3 +201,43 @@ def test_verifier_flags_range_band_on_sparse_salaries():
     errors = verify_brief_claims(labelled, market_stats, [])
     assert not any("reliable band" in e for e in errors)
 
+
+def test_route_after_tools_short_circuits_after_full_first_round():
+    """Once >=3 tool calls executed, looping back to search_agent only re-reads
+    large tool results to say 'done' (8-12s wasted, observed in traces)."""
+    from src.graph import route_after_tools
+
+    assert route_after_tools({"tool_round_count": 1, "tool_call_count": 4}) == "sanitize_dedupe_grade"
+    assert route_after_tools({"tool_round_count": 1, "tool_call_count": 3}) == "sanitize_dedupe_grade"
+    assert route_after_tools({"tool_round_count": 1, "tool_call_count": 2}) == "search_agent"
+    assert route_after_tools({"tool_round_count": 0, "tool_call_count": 0}) == "search_agent"
+
+
+def test_generate_brief_clamps_confidence_tags(monkeypatch):
+    """Confidence is deterministic from postings_count; a mis-tagged High (22
+    postings) must clamp to Medium instead of triggering a 27s verify retry."""
+    from src import nodes
+    from src.schemas import Insight, MarketBrief, Recommendations, RunNotes
+
+    draft = MarketBrief(
+        role="Data Analyst", location="Bangalore", summary="s",
+        insights=[Insight(finding="f", confidence="High", postings_count=22),
+                  Insight(finding="g", confidence="Low", postings_count=45)],
+        recommendations=Recommendations(suggested_job_title="Data Analyst",
+                                        salary_band="n/a", top_skills=["SQL"]),
+        hiring_outlook="Competitive", hiring_outlook_reason="r",
+        run_notes=RunNotes(),
+    )
+
+    class FakeLLM:
+        def invoke(self, _messages):
+            return draft
+
+    monkeypatch.setattr(nodes, "get_llm", lambda **_kw: FakeLLM())
+    out = nodes.generate_brief_node({
+        "role": "Data Analyst", "location": "Bangalore",
+        "market_stats": {}, "merged_skills": [], "assumptions": [],
+    })
+    tags = [i["confidence"] for i in out["brief_json"]["insights"]]
+    assert tags == ["Medium", "High"]
+

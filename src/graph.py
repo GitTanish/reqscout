@@ -54,10 +54,16 @@ def route_after_search_agent(state: AgentState) -> str:
 
 
 def route_after_tools(state: AgentState) -> str:
-    """Gate 3b: Enforce round & call budgets AFTER ToolNode returns ToolMessages."""
+    """Gate 3b: Enforce round & call budgets AFTER ToolNode returns ToolMessages.
+
+    The first round normally executes the whole plan (3+ parallel calls), so a
+    second search_agent turn only re-reads large tool results to say "done"
+    (observed 8-12s wasted per run). Short-circuit once >=3 calls executed;
+    broaden_search still recovers volume shortfalls after sanitize.
+    """
     rounds = state.get("tool_round_count", 0)
     calls = state.get("tool_call_count", 0)
-    if rounds < MAX_TOOL_ROUNDS and calls < MAX_TOOL_CALLS:
+    if rounds < MAX_TOOL_ROUNDS and calls < MAX_TOOL_CALLS and calls < 3:
         return "search_agent"
     return "sanitize_dedupe_grade"
 

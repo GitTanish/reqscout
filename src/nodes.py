@@ -402,7 +402,7 @@ def extract_skills_batch_node(batch_state: Dict[str, Any]) -> Dict[str, Any]:
         for i, p in enumerate(batch)
     )
 
-    llm = get_llm(task="skills", max_tokens=1024, schema=SkillBatchResult)
+    llm = get_llm(task="skills", max_tokens=2048, schema=SkillBatchResult)
     messages = [
         SystemMessage(content=SKILL_BATCH_SYSTEM_PROMPT),
         HumanMessage(
@@ -485,6 +485,16 @@ def generate_brief_node(state: AgentState) -> Dict[str, Any]:
     ])
 
     brief_dict = brief.model_dump()
+    # Confidence is a deterministic function of postings_count (our thresholds):
+    # clamp tags here instead of burning a full regeneration when the LLM mis-tags
+    # (observed live: High on 22 postings -> verify retry cost ~27s).
+    for ins in brief_dict.get("insights", []):
+        cnt = ins.get("postings_count", 0)
+        ins["confidence"] = (
+            "High" if cnt >= HIGH_CONFIDENCE_MIN_POSTINGS
+            else "Medium" if cnt >= MEDIUM_CONFIDENCE_MIN_POSTINGS
+            else "Low"
+        )
     merged_assumptions = list(dict.fromkeys(
         list(state.get("assumptions", [])) + brief_dict["run_notes"].get("assumptions", [])
     ))
