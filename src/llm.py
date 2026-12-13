@@ -33,29 +33,37 @@ def get_llm(
 ):
     """
     Builds a configured LLM runnable with cross-provider fallback.
-    Priority (all tasks): NIM inkling-2-mini -> Sarvam sarvam-105b -> Sarvam sarvam-105b-conversations -> OpenAI.
+    Priority (all tasks): NIM inkling-2-mini -> NIM minimax-m3.1-flash -> Sarvam sarvam-105b
+    -> Sarvam sarvam-105b-conversations -> OpenAI.
 
     Why: the old NIM default (llama-3.3-70b-instruct) reached end-of-life (HTTP 410,
     2026-08-26) and Groq is dropped by project decision. inkling-2-mini is probed live on
-    every shape this app uses (skills/plan/brief/tools, all seconds). Reasoning-class NIM
-    models (nemotron-ultra, kimi, nemotron-reasoning) are deliberately NOT in the chain —
-    they think long and slow; Sarvam models are fallbacks only because they loop to the
+    every shape this app uses (skills/plan/brief/tools, all seconds); minimax-m3.1-flash
+    also probed live (brief 7.4s, tool call OK) and is the first fallback. This app needs
+    agentic discipline (tool calling, schema adherence, speed), not frontier reasoning:
+    stats/dedupe/verification are deterministic Python. Reasoning-class NIM models
+    (nemotron-ultra, kimi, nemotron-reasoning) are deliberately NOT in the chain — they
+    think long and slow; Sarvam models are deep fallbacks only because they loop to the
     2048-token cap on MarketBrief. `task` kept for call-site compatibility; ordering is uniform.
     """
     candidates: List[ChatOpenAI] = []
 
     if os.getenv("NVIDIA_API_KEY"):
-        candidates.append(
-            ChatOpenAI(
-                model=os.getenv("NIM_MODEL", "thinkingmachines/inkling-2-mini"),
-                api_key=os.environ["NVIDIA_API_KEY"],
-                base_url="https://integrate.api.nvidia.com/v1",
-                temperature=0.0,
-                max_tokens=min(max_tokens, 2048),
-                timeout=60,
-                max_retries=1,
+        for model in (
+            os.getenv("NIM_MODEL", "thinkingmachines/inkling-2-mini"),
+            os.getenv("NIM_FALLBACK_MODEL", "minimaxai/minimax-m3.1-flash"),
+        ):
+            candidates.append(
+                ChatOpenAI(
+                    model=model,
+                    api_key=os.environ["NVIDIA_API_KEY"],
+                    base_url="https://integrate.api.nvidia.com/v1",
+                    temperature=0.0,
+                    max_tokens=min(max_tokens, 2048),
+                    timeout=60,
+                    max_retries=1,
+                )
             )
-        )
 
     if os.getenv("SARVAM_API_KEY"):
         # Sarvam /v1 requires explicit max_tokens so prompt_tokens + max_tokens <= 128K.
