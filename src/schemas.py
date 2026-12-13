@@ -65,5 +65,14 @@ class MarketBrief(BaseModel):
     run_notes: RunNotes = Field(default_factory=RunNotes)
 
 
+class SkillCount(BaseModel):
+    skill: str
+    count: int
+
+
 class SkillBatchResult(BaseModel):
-    skill_posting_counts: Dict[str, int] = Field(default_factory=dict)
+    # List of {skill, count} entries, NOT Dict[str, int]: OpenAI-compatible
+    # providers intermittently return {} for free-form dict keys in tool
+    # schemas (observed live: empty Lead JD Skills on a 61-posting run),
+    # while an array of fixed-shape objects is reliably populated.
+    skill_posting_counts: List[SkillCount] = Field(default_factory=list)

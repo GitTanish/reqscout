@@ -403,7 +403,7 @@ def extract_skills_batch_node(batch_state: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     llm = get_llm(task="skills", max_tokens=1024, schema=SkillBatchResult)
-    res: SkillBatchResult = llm.invoke([
+    messages = [
         SystemMessage(content=SKILL_BATCH_SYSTEM_PROMPT),
         HumanMessage(
             content=(
@@ -411,22 +411,27 @@ def extract_skills_batch_node(batch_state: Dict[str, Any]) -> Dict[str, Any]:
                 f"{formatted_postings}"
             )
         ),
-    ])
+    ]
+    # Providers intermittently return a valid-but-empty result for a non-empty
+    # batch (observed live: all 4 batches empty -> Lead JD Skills N/A). An empty
+    # parse never triggers with_retry/with_fallbacks, so re-invoke here.
+    res: SkillBatchResult = llm.invoke(messages)
+    attempts = 1
+    while not res.skill_posting_counts and attempts < 3:
+        res = llm.invoke(messages)
+        attempts += 1
 
     counts: Dict[str, int] = {}
     warnings: List[str] = []
-    for skill, raw_cnt in res.skill_posting_counts.items():
-        try:
-            int_cnt = int(raw_cnt)
-        except (TypeError, ValueError):
-            continue
+    for entry in res.skill_posting_counts:
+        skill, int_cnt = entry.skill, entry.count
         if int_cnt <= 0:
             continue
         if int_cnt > len(batch):
             warnings.append(
                 f"Skill batch anomaly: '{skill}' reported {int_cnt} mentions in a {len(batch)}-posting batch."
             )
-        counts[skill] = int_cnt
+        counts[skill] = counts.get(skill, 0) + int_cnt
 
     return {
         "batch_skill_counts": [counts],

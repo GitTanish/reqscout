@@ -130,3 +130,36 @@ def test_verifier_catches_median_disclosure_skill_and_confidence_errors():
     errors = verify_brief_claims(bad_brief, market_stats, merged_skills)
     assert len(errors) == 5  # median, disclosure %, confidence tag, salary_band, hallucinated skill
 
+
+def test_skill_batch_node_converts_list_entries(monkeypatch):
+    """SkillBatchResult is List[SkillCount] (providers return {} for Dict[str, int]);
+    the node folds entries into the internal counts dict merge_skills expects."""
+    from src import nodes
+    from src.schemas import SkillBatchResult, SkillCount
+
+    parsed = SkillBatchResult.model_validate(
+        {"skill_posting_counts": [{"skill": "Python", "count": 2}]}
+    )
+    assert parsed.skill_posting_counts == [SkillCount(skill="Python", count=2)]
+
+    calls = {"n": 0}
+
+    class FakeLLM:
+        def invoke(self, _messages):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return SkillBatchResult(skill_posting_counts=[])  # valid-but-empty: node must retry
+            return SkillBatchResult(skill_posting_counts=[
+                SkillCount(skill="Python", count=2),
+                SkillCount(skill="Python", count=1),  # duplicate entry sums
+                SkillCount(skill="SQL", count=0),     # non-positive dropped
+                SkillCount(skill="Go", count=99),     # over batch size -> warning, kept
+            ])
+
+    monkeypatch.setattr(nodes, "get_llm", lambda **_kw: FakeLLM())
+    batch = [{"title": "t", "description": "d"}] * 3
+    out = nodes.extract_skills_batch_node({"batch": batch})
+    assert calls["n"] == 2  # retried once after the empty result
+    assert out["batch_skill_counts"] == [{"Python": 3, "Go": 99}]
+    assert len(out["assumptions"]) == 1 and "Go" in out["assumptions"][0]
+

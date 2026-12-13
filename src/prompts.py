@@ -32,8 +32,8 @@ BROADEN_SEARCH_SYSTEM_PROMPT = """The previous searches returned too few relevan
 Broaden in this order: (1) drop seniority/work-mode qualifiers from `what`, (2) add adjacent/synonym titles, (3) widen `where` one level (city -> state/region -> country), (4) raise max_days_old up to 90. Keep country_code and currency consistent with the wider location. Do not repeat the exact previous searches."""
 
 SKILL_BATCH_SYSTEM_PROMPT = """You extract skills from a batch of job postings (title + description each).
-Return SkillBatchResult with skill_posting_counts: each skill mapped to the number of POSTINGS in this batch that mention it (count a posting once per skill, however often it repeats there — never raw mention counts, never above the batch size).
-Use short canonical skill names ("Python", "SQL", "Kubernetes", "Power BI"). Only include skills actually present in the batch; return an empty mapping if none."""
+Return SkillBatchResult with skill_posting_counts as a list of {"skill": ..., "count": ...} entries, one per skill: count is the number of POSTINGS in this batch that mention it (count a posting once per skill, however often it repeats there — never raw mention counts, never above the batch size).
+Use short canonical skill names ("Python", "SQL", "Kubernetes", "Power BI"). Only include skills actually present in the batch; return an empty list if none."""
 
 GENERATE_BRIEF_SYSTEM_PROMPT = """You write a talent market brief using ONLY the verified market data provided. Never invent numbers, employers, skills, or salary figures that are not in the data.
 
