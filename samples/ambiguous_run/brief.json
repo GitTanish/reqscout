@@ -1,0 +1,43 @@
+{
+  "role": "Software Engineer",
+  "location": "Austin, TX",
+  "summary": "Austin's mid-level Software Engineer market is active, with 61 recent postings and a median salary of $139,525. The market shows strong demand and competitive compensation. Hybrid work is the standard arrangement.",
+  "insights": [
+    {
+      "finding": "61 postings in the last 30 days, 48 within the last week",
+      "confidence": "High",
+      "postings_count": 61
+    },
+    {
+      "finding": "Median salary $139,525 with 52.5% disclosure rate",
+      "confidence": "High",
+      "postings_count": 32
+    },
+    {
+      "finding": "Deloitte leads with 7 postings (11.5% share)",
+      "confidence": "Low",
+      "postings_count": 7
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Software Engineer",
+    "salary_band": "67500-247000 USD",
+    "top_skills": []
+  },
+  "hiring_outlook": "Competitive",
+  "hiring_outlook_reason": "High volume of recent postings and strong median salary indicate a competitive market.",
+  "run_notes": {
+    "questions_asked": [
+      "What specialized discipline or domain does this engineering role focus on (e.g., software, mechanical, civil)?",
+      "What is the expected seniority level (e.g., Junior, Senior, mid-level)?",
+      "Is the position remote, hybrid, or on-site in Texas?"
+    ],
+    "answers_given": "Software Engineer (mid-level), hybrid, Austin, TX",
+    "postings_analyzed": 61,
+    "search_retries": 0,
+    "assumptions": [
+      "Filtered out 15 off-topic postings lacking role keyword overlap.",
+      "Converted explicit hourly salaries to annual using standard multipliers."
+    ]
+  }
+}

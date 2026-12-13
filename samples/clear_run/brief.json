@@ -1,0 +1,43 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "summary": "Data Analyst roles in Bangalore are plentiful, with 62 postings and 28 recent. Python, SQL, and Power BI are the most sought skills. Salary data is scarce, but demand remains competitive.",
+  "insights": [
+    {
+      "finding": "Python is the most common skill, appearing in 4 of 62 postings.",
+      "confidence": "Low",
+      "postings_count": 4
+    },
+    {
+      "finding": "PwC is the top employer with 6 postings.",
+      "confidence": "Low",
+      "postings_count": 6
+    },
+    {
+      "finding": "28 of 62 postings (45%) are recent (within 7 days).",
+      "confidence": "Medium",
+      "postings_count": 28
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "salary_band": "690000 INR",
+    "top_skills": [
+      "Python",
+      "SQL",
+      "Power BI"
+    ]
+  },
+  "hiring_outlook": "Competitive",
+  "hiring_outlook_reason": "A high volume of recent postings indicates strong demand, but limited salary data suggests competitive market.",
+  "run_notes": {
+    "questions_asked": [],
+    "answers_given": null,
+    "postings_analyzed": 62,
+    "search_retries": 0,
+    "assumptions": [
+      "Filtered out 13 off-topic postings lacking role keyword overlap.",
+      "Converted explicit monthly salaries to annual using standard multipliers."
+    ]
+  }
+}

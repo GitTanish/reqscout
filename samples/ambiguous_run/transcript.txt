@@ -1,0 +1,5 @@
+QUERY: Engineer, Texas
+Q1: What specialized discipline or domain does this engineering role focus on (e.g., software, mechanical, civil)?
+Q2: What is the expected seniority level (e.g., Junior, Senior, mid-level)?
+Q3: Is the position remote, hybrid, or on-site in Texas?
+ANSWERS: Software Engineer (mid-level), hybrid, Austin, TX
