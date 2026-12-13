@@ -3,13 +3,15 @@
 ## Architecture
 `main.py` (CLI/HITL loop) -> `graph.py` StateGraph -> `nodes.py`:
 `intake` (LLM -> IntakeResult) -> conditional: `clarify` (interrupt) or `plan`
-(LLM -> SearchPlan) -> `Send()` fan-out of `search` branches (one per query,
-job search tools — Himalayas + JobsPipe, exponential backoff) -> `analyze` (pure Python in
-`analysis.py`: sanitize -> dedupe -> IQR salary stats -> skill merge ->
-`verify_brief`) -> `MarketBrief` + Markdown. LLM factory (`llm.py`):
+(LLM -> SearchPlan) -> bounded `search_agent` tool loop (job search tools —
+Himalayas + JobsPipe, exponential backoff) -> `analyze` (pure Python in
+`analysis.py`: sanitize -> dedupe -> IQR salary stats -> `Send()` parallel
+skill batches merged -> `verify_brief`) -> `MarketBrief` + Markdown.
+`app.py` is an optional Streamlit UI over the same graph (live node trace +
+HITL panels). LLM factory (`llm.py`):
 NIM inkling-2-mini primary, Sarvam fallbacks (Groq dropped; old NIM llama-3.3-70b hit end-of-life). All prompts in `prompts.py`; contracts
-in `schemas.py`; state/reducers in `state.py`; compiled with a checkpointer
-(SQLite if available, else MemorySaver).
+in `schemas.py`; state/reducers in `state.py`; compiled with a `MemorySaver`
+checkpointer by default (pause/resume state is per-process).
 
 ## HITL
 Ambiguous intake sets `is_clear=false`; `clarify_node` calls `interrupt()`.

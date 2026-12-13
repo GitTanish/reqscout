@@ -15,7 +15,7 @@ copy .env.example .env   # then fill in keys (never commit .env)
 ```
 user ─> intake ─┬─(ambiguous)─> clarify [interrupt/HITL] ─> plan
                 └─(clear)─────────────────────────────────> plan
-plan ─Send()─> search x N (Himalayas/JobsPipe, backoff) ─> analyze ─> MarketBrief (.md/.json)
+plan ─> search agent (Himalayas/JobsPipe tools, backoff) ─> analyze ─Send()─> skills ─> MarketBrief (.md/.json)
 ```
 See `WRITEUP.md` for failure modes and design notes. Samples: `samples/clear_run/`,
 `samples/ambiguous_run/`.
@@ -24,6 +24,7 @@ See `WRITEUP.md` for failure modes and design notes. Samples: `samples/clear_run
 ```bash
 python main.py
 # > Data Analyst, Bangalore
+streamlit run app.py   # optional web UI over the same graph (.env locally; Streamlit secrets when deployed)
 pytest tests/ -q
 ```
 
