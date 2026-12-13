@@ -33,54 +33,45 @@ def get_llm(
 ):
     """
     Builds a configured LLM runnable with cross-provider fallback.
-    Priority: Sarvam sarvam-105b -> NVIDIA NIM llama-3.3-70b -> Groq (small tasks) -> OpenAI (reviewer convenience).
+    Priority (all tasks): NIM inkling-2-mini -> Sarvam sarvam-105b -> Sarvam sarvam-105b-conversations -> OpenAI.
+
+    Why: the old NIM default (llama-3.3-70b-instruct) reached end-of-life (HTTP 410,
+    2026-08-26) and Groq is dropped by project decision. inkling-2-mini is probed live on
+    every shape this app uses (skills/plan/brief/tools, all seconds). Reasoning-class NIM
+    models (nemotron-ultra, kimi, nemotron-reasoning) are deliberately NOT in the chain —
+    they think long and slow; Sarvam models are fallbacks only because they loop to the
+    2048-token cap on MarketBrief. `task` kept for call-site compatibility; ordering is uniform.
     """
     candidates: List[ChatOpenAI] = []
-
-    if os.getenv("SARVAM_API_KEY"):
-        # Sarvam /v1 requires explicit max_tokens so prompt_tokens + max_tokens <= 128K
-        candidates.append(
-            ChatOpenAI(
-                model="sarvam-105b",
-                api_key=os.environ["SARVAM_API_KEY"],
-                base_url="https://api.sarvam.ai/v1",
-                temperature=0.0,
-                max_tokens=max_tokens,
-                timeout=30,
-                max_retries=1,
-            )
-        )
 
     if os.getenv("NVIDIA_API_KEY"):
         candidates.append(
             ChatOpenAI(
-                model="meta/llama-3.3-70b-instruct",
+                model=os.getenv("NIM_MODEL", "thinkingmachines/inkling-2-mini"),
                 api_key=os.environ["NVIDIA_API_KEY"],
                 base_url="https://integrate.api.nvidia.com/v1",
                 temperature=0.0,
-                max_tokens=max_tokens,
-                timeout=30,
+                max_tokens=min(max_tokens, 2048),
+                timeout=60,
                 max_retries=1,
             )
         )
 
-    # Keep Groq for lightweight tasks to stay under the 8K TPM cap.
-    # For briefs/plans it goes FIRST: Sarvam/NVIDIA repeatedly loop to their 2048-token output
-    # cap on the MarketBrief schema (LengthFinishReasonError, observed live), Groq does not.
-    if os.getenv("GROQ_API_KEY") and task in ("intake", "skills", "brief", "plan"):
-        _groq = ChatOpenAI(
-            model="openai/gpt-oss-20b",
-            api_key=os.environ["GROQ_API_KEY"],
-            base_url="https://api.groq.com/openai/v1",
-            temperature=0.0,
-            max_tokens=min(max_tokens, 2048),
-            timeout=20,
-            max_retries=0,
-        )
-        if task in ("brief", "plan"):
-            candidates.insert(0, _groq)
-        else:
-            candidates.append(_groq)
+    if os.getenv("SARVAM_API_KEY"):
+        # Sarvam /v1 requires explicit max_tokens so prompt_tokens + max_tokens <= 128K.
+        # Its /models catalog exposes only sarvam-105b (+ conversations variant) here.
+        for model in (os.getenv("SARVAM_MODEL", "sarvam-105b"), "sarvam-105b-conversations"):
+            candidates.append(
+                ChatOpenAI(
+                    model=model,
+                    api_key=os.environ["SARVAM_API_KEY"],
+                    base_url="https://api.sarvam.ai/v1",
+                    temperature=0.0,
+                    max_tokens=min(max_tokens, 2048),
+                    timeout=30,
+                    max_retries=1,
+                )
+            )
 
     # Convenience fallback so external reviewers can test with a standard OpenAI key
     if os.getenv("OPENAI_API_KEY"):
@@ -97,12 +88,8 @@ def get_llm(
 
     if not candidates:
         raise RuntimeError(
-            "No LLM API key found. Set at least one of SARVAM_API_KEY, NVIDIA_API_KEY, GROQ_API_KEY, or OPENAI_API_KEY."
+            "No LLM API key found. Set at least one of NVIDIA_API_KEY, SARVAM_API_KEY, or OPENAI_API_KEY."
         )
-
-    # Zero-credit option: put free NVIDIA NIM first for parallel skill extraction if available
-    if task == "skills" and len(candidates) > 1 and os.getenv("NVIDIA_API_KEY") and os.getenv("SARVAM_API_KEY"):
-        candidates[0], candidates[1] = candidates[1], candidates[0]
 
     configured = [
         _configure_model(model, schema=schema, tools=tools, retries=1 if i == 0 else 0)

@@ -7,7 +7,7 @@
 job search tools — Himalayas + JobsPipe, exponential backoff) -> `analyze` (pure Python in
 `analysis.py`: sanitize -> dedupe -> IQR salary stats -> skill merge ->
 `verify_brief`) -> `MarketBrief` + Markdown. LLM factory (`llm.py`):
-Sarvam primary, NIM/Groq fallbacks. All prompts in `prompts.py`; contracts
+NIM inkling-2-mini primary, Sarvam fallbacks (Groq dropped; old NIM llama-3.3-70b hit end-of-life). All prompts in `prompts.py`; contracts
 in `schemas.py`; state/reducers in `state.py`; compiled with a checkpointer
 (SQLite if available, else MemorySaver).
 

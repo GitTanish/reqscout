@@ -47,14 +47,12 @@ JOBSPIPE_API_KEY = os.getenv("JOBSPIPE_API_KEY", "")
 JOBSPIPE_BASE_URL = os.getenv("JOBSPIPE_BASE_URL", "https://api.jobspipe.dev/v1/jobs/search")
 JOBSPIPE_TIMEOUT_SEC = int(os.getenv("JOBSPIPE_TIMEOUT_SEC", str(REQUEST_TIMEOUT)))
 
-# LLM providers (checked in this order)
+# LLM providers (checked in this order): NIM inkling-2-mini primary, Sarvam fallbacks
+NIM_API_KEY = os.getenv("NVIDIA_NIM_API_KEY", "")
+NIM_MODEL = os.getenv("NIM_MODEL", "thinkingmachines/inkling-2-mini")
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY", "")
 SARVAM_BASE_URL = os.getenv("SARVAM_BASE_URL", "https://api.sarvam.ai/v1")
-SARVAM_MODEL = os.getenv("SARVAM_MODEL", "sarvam-30b")
-NIM_API_KEY = os.getenv("NVIDIA_NIM_API_KEY", "")
-NIM_MODEL = os.getenv("NIM_MODEL", "meta/llama-3.3-70b-instruct")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+SARVAM_MODEL = os.getenv("SARVAM_MODEL", "sarvam-105b")
 
 CHECKPOINT_DB = os.getenv("CHECKPOINT_DB", "reqscout_checkpoints.db")
 
