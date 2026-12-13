@@ -1,5 +1,5 @@
 QUERY: Engineer, Texas
-Q1: What specific engineering discipline (e.g., software, mechanical, civil)?
-Q2: What seniority level (e.g., junior, mid-level, senior)?
-Q3: Is the work mode remote, hybrid, or on-site?
+Q1: Which discipline/domain is the engineer (e.g., software, mechanical, electrical, civil)?
+Q2: What seniority should I target (e.g., mid-level, Senior, Staff)?
+Q3: What work mode and exact location should I use (e.g., Remote, Hybrid, Onsite; city/region in Texas)?
 ANSWERS: Software Engineer (mid-level), hybrid, Austin, TX

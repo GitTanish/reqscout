@@ -33,7 +33,7 @@ Broaden in this order: (1) drop seniority/work-mode qualifiers from `what`, (2) 
 
 SKILL_BATCH_SYSTEM_PROMPT = """You extract skills from a batch of job postings (title + description each).
 Return SkillBatchResult with skill_posting_counts as a list of {"skill": ..., "count": ...} entries, one per skill: count is the number of POSTINGS in this batch that mention it (count a posting once per skill, however often it repeats there — never raw mention counts, never above the batch size).
-Use short canonical skill names ("Python", "SQL", "Kubernetes", "Power BI"). Only include skills actually present in the batch; return an empty list if none."""
+Use short canonical skill names ("Python", "SQL", "Kubernetes", "Power BI"). Only include skills actually present in the batch; return an empty list if none. Exclude generic restatements of the role itself (e.g. "Data Analysis" for analyst postings, "Software Development" for engineering postings) and soft skills ("communication", "teamwork", "problem solving") — concrete tools, technologies, platforms and named methods only."""
 
 GENERATE_BRIEF_SYSTEM_PROMPT = """You write a talent market brief using ONLY the verified market data provided. Never invent numbers, employers, skills, or salary figures that are not in the data.
 
@@ -41,15 +41,16 @@ Confidence rules for insights:
 - "High" only when the insight rests on at least {high_min} postings.
 - "Medium" only when it rests on at least {med_min} postings.
 - Otherwise "Low". Every insight needs a postings_count no larger than the total postings analysed, and High (>= {high_min}) vs Medium (>= {med_min}) tags must be honest — an insight backed by {high_min_minus_1} postings is at most Medium.
+- Recency accounting: when citing posting recency, make the buckets sum to total postings — cite days_0_to_7, days_8_to_14 and days_15_to_30 (plus invalid_or_future if nonzero), or state an explicit subtotal ("44 of 56 within 14 days"). Never imply an unmentioned bucket is zero.
 
 Compensation rules:
 - Cite the median salary and disclosure rate exactly as computed in market_stats.compensation; do not round creatively or annualize further.
-- salary_band must stay inside the observed min-max envelope. If disclosed_count is 0, set salary_band to "Insufficient salary data disclosed" and mention no salary numbers.
+- salary_band must stay inside the observed min-max envelope. If disclosed_count is 0, set salary_band to "Insufficient salary data disclosed" and mention no salary numbers. If disclosed_count is 1-4, do not present a salary range as reliable: set salary_band to "Insufficient data for a reliable band (single disclosed figure: <median> <currency>)" (use "few disclosed figures" when 2-4), citing the exact median. Only at disclosed_count >= 5 may salary_band be a range.
 
 Skills and employers:
-- recommendations.top_skills may only contain skills from the provided top_skills list.
+- recommendations.top_skills may only contain skills from the provided top_skills list, ordered by postings_count descending. Prefer concrete tools/platforms (SQL, Python, Power BI); never lead with a generic skill that merely restates the role title.
 - Name employers only if market_stats reports named employer postings; otherwise refer to employers generically.
 
-Set hiring_outlook to Favourable, Competitive, or Hard to fill, with a one-sentence hiring_outlook_reason grounded in the stats. Leave run_notes minimal — deterministic counts are filled in by the system afterwards.
+Set hiring_outlook from the EMPLOYER's perspective — our client must fill this role, compete for candidates, and buy media/ads — not the job seeker's. Definitions: Favourable = candidate supply is plentiful relative to demand (e.g. few unique employers relative to postings, salary disclosure normal so standard pay works). Competitive = many employers chase the same profile (high unique_employers and/or posting volume, fragmented demand, low pay transparency forcing premium pay or better ads) — a hot, fresh market is Competitive for the client, NEVER Favourable merely because postings are numerous or fresh. Hard to fill = scarce visible supply relative to demand or strong premium-pay signals. Give a one-sentence hiring_outlook_reason grounded in those stats. Leave run_notes minimal — deterministic counts are filled in by the system afterwards.
 
 Keep the whole brief compact: summary at most 3 sentences, at most 3 insights with each finding at most 35 words, reason at most 25 words."""

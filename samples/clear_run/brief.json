@@ -1,42 +1,42 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore",
-  "summary": "Data Analyst roles in Bangalore are plentiful, with 62 postings and 28 recent. Python, SQL, and Power BI are the most sought skills. Salary data is scarce, but demand remains competitive.",
+  "summary": "56 Data Analyst postings in Bangalore across 46 unique employers, with 44 of 56 (79%) posted within the last 14 days. SQL is the most-cited skill (27 postings, 48.2%), followed by Python (17) and Power BI (14). Salary disclosure is extremely rare (1 of 56, 1.8%), so pay benchmarks are unreliable.",
   "insights": [
     {
-      "finding": "Python is the most common skill, appearing in 4 of 62 postings.",
-      "confidence": "Low",
-      "postings_count": 4
-    },
-    {
-      "finding": "PwC is the top employer with 6 postings.",
-      "confidence": "Low",
-      "postings_count": 6
-    },
-    {
-      "finding": "28 of 62 postings (45%) are recent (within 7 days).",
+      "finding": "SQL appears in 27 of 56 postings (48.2%), with Python (17, 30.4%) and Power BI (14, 25.0%) next \u2014 a SQL-first, BI-leaning profile.",
       "confidence": "Medium",
-      "postings_count": 28
+      "postings_count": 27
+    },
+    {
+      "finding": "44 of 56 postings (79%) are within 14 days (25 in 0-7, 19 in 8-14); 12 more are 15-30 days old \u2014 a fresh, active market.",
+      "confidence": "High",
+      "postings_count": 56
+    },
+    {
+      "finding": "Demand is fragmented: 46 unique employers, top employer PwC at only 10.7% (6 postings) \u2014 no single dominant buyer.",
+      "confidence": "High",
+      "postings_count": 56
     }
   ],
   "recommendations": {
     "suggested_job_title": "Data Analyst",
-    "salary_band": "690000 INR",
+    "salary_band": "Insufficient data for a reliable band (single disclosed figure: 690000 INR)",
     "top_skills": [
-      "Python",
       "SQL",
+      "Python",
       "Power BI"
     ]
   },
   "hiring_outlook": "Competitive",
-  "hiring_outlook_reason": "A high volume of recent postings indicates strong demand, but limited salary data suggests competitive market.",
+  "hiring_outlook_reason": "46 employers chase the same profile with 56 fresh postings and near-zero pay transparency (1.8%), so premium pay and targeted ads are likely needed.",
   "run_notes": {
     "questions_asked": [],
     "answers_given": null,
-    "postings_analyzed": 62,
+    "postings_analyzed": 56,
     "search_retries": 0,
     "assumptions": [
-      "Filtered out 13 off-topic postings lacking role keyword overlap.",
+      "Filtered out 20 off-topic postings lacking role keyword overlap.",
       "Converted explicit monthly salaries to annual using standard multipliers."
     ]
   }

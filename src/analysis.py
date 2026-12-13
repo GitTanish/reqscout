@@ -390,6 +390,20 @@ def compute_market_stats(postings: List[Dict[str, Any]], currency: str) -> Tuple
     return stats, notes
 
 
+# Generic role restatements / soft skills carry no JD signal and often top the
+# counts purely because every posting repeats the role name (observed live:
+# "Data Analysis" at 92.9% for Data Analyst postings). Drop them in merge so
+# Lead JD Skills and skill insights surface concrete tooling instead.
+GENERIC_SKILLS: Set[str] = {
+    "data analysis", "data analytics", "analytics", "analysis",
+    "business analysis", "business analytics",
+    "software development", "software engineering", "engineering", "development",
+    "programming", "coding",
+    "communication", "teamwork", "collaboration", "problem solving",
+    "problem-solving", "leadership", "management",
+}
+
+
 def merge_and_canonicalize_skills(
     batch_results: List[Dict[str, int]],
     total_postings: int,
@@ -423,6 +437,8 @@ def merge_and_canonicalize_skills(
             raw_lower = cleaned.lower()
             canonical = SKILL_ALIASES.get(raw_lower, cleaned)
             bucket_key = canonical.lower()
+            if bucket_key in GENERIC_SKILLS:
+                continue
 
             totals[bucket_key] += int_count
 
@@ -547,6 +563,13 @@ def verify_brief_claims(
         actual_rate = comp.get("disclosure_rate_pct")
         actual_min = comp.get("min")
         actual_max = comp.get("max")
+
+        # 3a0. Sparse salaries: never present a range band as reliable on <5 disclosures
+        if disclosed < 5 and re.search(r"\d\s*-\s*\d", salary_band) and "insufficient" not in salary_band.lower():
+            errors.append(
+                f"salary_band presents a range on only {disclosed} disclosed "
+                "salaries; label it 'Insufficient data for a reliable band' with the single/few disclosed figure(s) instead."
+            )
 
         # 3a. Verify any claimed median in prose matches computed median within 3%
         if actual_median:

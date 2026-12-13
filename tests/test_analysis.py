@@ -163,3 +163,41 @@ def test_skill_batch_node_converts_list_entries(monkeypatch):
     assert out["batch_skill_counts"] == [{"Python": 3, "Go": 99}]
     assert len(out["assumptions"]) == 1 and "Go" in out["assumptions"][0]
 
+
+def test_skill_merge_drops_generic_title_restatements():
+    """'Data Analysis' (92.9% for Data Analyst postings) and soft skills must not
+    consume the #1 Lead JD Skill slot; concrete tooling survives."""
+    batches = [{"Data Analysis": 52, "SQL": 40, "communication": 30, "Python": 35}]
+    ranked, _ = merge_and_canonicalize_skills(batches, total_postings=56, strict=False)
+    assert [s["skill"] for s in ranked] == ["SQL", "Python"]
+
+
+def test_verifier_flags_range_band_on_sparse_salaries():
+    """A salary range on 1 disclosed salary reads as reliable when it is not;
+    the 'insufficient data' wording with the single figure must pass."""
+    market_stats = {
+        "total_postings": 56,
+        "named_employer_postings": 50,
+        "compensation": {
+            "disclosed_count": 1, "median": 690000, "min": 690000, "max": 690000,
+            "disclosure_rate_pct": 1.8,
+        },
+    }
+    base = {
+        "summary": "Thin salary signal.",
+        "insights": [],
+        "run_notes": {"postings_analyzed": 56},
+    }
+    ranged = {**base, "recommendations": {"suggested_job_title": "Data Analyst",
+                                          "salary_band": "690000-690000 INR", "top_skills": []}}
+    errors = verify_brief_claims(ranged, market_stats, [])
+    assert any("reliable band" in e for e in errors)
+
+    labelled = {**base, "recommendations": {
+        "suggested_job_title": "Data Analyst",
+        "salary_band": "Insufficient data for a reliable band (single disclosed figure: 690000 INR)",
+        "top_skills": [],
+    }}
+    errors = verify_brief_claims(labelled, market_stats, [])
+    assert not any("reliable band" in e for e in errors)
+

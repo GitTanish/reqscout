@@ -1,24 +1,26 @@
 # Talent Market Brief: Software Engineer — Austin, TX
 
 ## Summary
-The Austin market shows robust demand for mid‑level software engineers, with 62 hybrid postings and a median annual salary of $149,675. Recent activity is high, with 49 posts in the last week. Employers are actively hiring across diverse tech stacks.
+40 mid-level hybrid Software Engineer postings in Austin, TX across 37 unique employers, with 25 posted in the last 7 days. Median disclosed salary is $149,675 (26 of 40 disclosed, 65%), IQR $121,875–$171,250. Demand is fragmented and fresh — a Competitive market for employers.
 
 ## Key Insights
-- **[High Confidence | 32 postings]** React appears in 32 of 62 postings, indicating strong demand.
-- **[High Confidence | 30 postings]** Python is listed in 30 of 62 postings, underscoring its importance.
-- **[Medium Confidence | 15 postings]** SQL is mentioned in 15 of 62 postings, reflecting moderate demand.
+- **[High Confidence | 40 postings]** Demand is highly fragmented: 40 postings spread across 37 unique employers, with no employer above 5.0% share (Clera, HYPR Corp and Indeed each hold 2).
+- **[High Confidence | 40 postings]** Market is fresh: 25 of 40 postings (62.5%) are within 7 days, 26 of 40 within 14 days, and 14 within 15–30 days; none older or invalid.
+- **[Medium Confidence | 26 postings]** Compensation is moderately disclosed: 26 of 40 postings (65.0%) disclose pay; median $149,675, IQR $121,875–$171,250, observed range $37,500–$314,750.
 
 ## Recommendations
 - **Suggested Job Title:** Software Engineer
-- **Target Salary Band:** 135000-179125
-- **Lead JD Skills:** React, Python, SQL, AI, Java, Appian, Node.js, LLMs, AI agents, Kubernetes, PostgreSQL, C++, Microsoft Azure, Django, Spring
+- **Target Salary Band:** $121,875–$171,250 (IQR); observed range $37,500–$314,750
+- **Lead JD Skills:** Python, SQL, REST APIs, React, TypeScript
 
 ## Hiring Outlook
-**Favourable** — High posting volume and recent activity suggest a strong hiring market.
+**Competitive** — 37 unique employers chase 40 fresh postings with no employer above 5% share, so the client must compete for candidates and buy media/ads.
 
 ## Run Notes
-- **Postings Analysed:** 62 (Search broadening retries: 0)
-- **Clarifications Asked:** What specific engineering discipline (e.g., software, mechanical, civil)? | What seniority level (e.g., junior, mid-level, senior)? | Is the work mode remote, hybrid, or on-site?
+- **Postings Analysed:** 40 (Search broadening retries: 0)
+- **Clarifications Asked:** Which discipline/domain is the engineer (e.g., software, mechanical, electrical, civil)? | What seniority should I target (e.g., mid-level, Senior, Staff)? | What work mode and exact location should I use (e.g., Remote, Hybrid, Onsite; city/region in Texas)?
 - **User Answers:** Software Engineer (mid-level), hybrid, Austin, TX
 - **Assumptions & Caveats:**
+  - country_code set to US based on Texas location
+  - currency set to USD based on US location
   - Filtered out 16 off-topic postings lacking role keyword overlap.
