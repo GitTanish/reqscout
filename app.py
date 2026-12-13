@@ -38,11 +38,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from src.graph import build_graph  # noqa: E402
 
 # --- Studio CSS (Adapted from K-STATE Lab Observatory) ---
-STUDIO_CSS = """
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
+STUDIO_CSS = """<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&display=swap');
 :root {
   --bg: #f6f7f9;
   --bg-elev: #ffffff;
@@ -279,9 +276,23 @@ header[data-testid="stHeader"] { background: transparent; height: 2.2rem; }
 .rs-bar-fill { height: 100%; background: var(--blue-ink); border-radius: 2px; }
 
 /* Tighten Streamlit form buttons to match studio feel */
-div.stButton > button, div.stFormSubmitButton > button {
+div.stButton > button, div.stFormSubmitButton > button, div.stDownloadButton > button {
   border-radius: 4px; font-family: var(--mono); font-size: 12px; font-weight: 500;
 }
+/* Force widget colors: native widgets can resolve to dark-theme values (black
+   buttons/input with unreadable text) that clash with the light studio surface.
+   Primary form-submit (Run Scout) intentionally untouched. */
+div.stButton > button, div.stDownloadButton > button {
+  background: var(--bg-elev); color: var(--ink); border: 1px solid var(--line-strong);
+}
+div.stButton > button:hover, div.stDownloadButton > button:hover {
+  border-color: var(--blue-ink); color: var(--blue-ink);
+}
+.stTextInput input, .stTextArea textarea {
+  background: var(--bg-elev); color: var(--ink); border: 1px solid var(--line-strong);
+}
+.stTextInput input::placeholder, .stTextArea textarea::placeholder { color: var(--faint); }
+.stCheckbox label p, .stCheckbox label span { color: var(--ink); }
 </style>
 """
 
