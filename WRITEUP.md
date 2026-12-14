@@ -1,127 +1,38 @@
 # ReqScout — Write-up
 
-## Problem
-
-A recruiter's first question is not "which jobs exist" but "what does the market
-look like for this role, and can I trust the numbers?" ReqScout takes a vague
-request, resolves it into a search plan, gathers live postings, and returns a brief
-whose every figure is computed and then independently verified — not paraphrased
-from the model's memory.
-
 ## Architecture
 
-`main.py` / `app.py` → `src/graph.py` StateGraph → `src/nodes.py`:
+Most LLM agents built for market research fail the same way: you hand a model fifty job postings, ask for a brief, and it hands back smooth prose with invented salary bands and made-up percentages. So I built ReqScout around one strict boundary: **pure Python computes every number, and the LLM only handles bounded, structured tasks.**
 
-1. `intake_check` — LLM maps the request to `IntakeResult` (role, location,
-   seniority, clarity). Ambiguous input routes to `clarify_user`, which calls
-   `interrupt()` and resumes with the answer via `Command(resume=...)`.
-2. `plan_search` — LLM produces a typed `SearchPlan` (queries, countries, recency).
-   With `--approve-plan`, `approve_plan` pauses to let the user approve or edit it;
-   edits are validated against the Pydantic schema.
-3. `search_agent` ⇄ `tools` — a bounded tool loop (max 3 rounds / 10 calls) over
-   Himalayas and JobsPipe, with exponential backoff and per-source normalizers.
-   Once the first planned round (≥ 3 calls) has executed, routing short-circuits:
-   a second LLM turn only re-read stacks of postings to say "done".
-4. `sanitize_dedupe_grade` — strips HTML, normalizes "$120k"-style salaries, dedupes
-   on title+company+location, checks minimum volume. Thin results route to
-   `broaden_search` (bounded) or `zero_results_brief`; they never fabricate.
-5. `compute_market_stats` + `extract_skills_batch` — the only independent branch.
-   Stats run in pure Python; postings fan out to skill batches via `Send()`.
-   `merge_skills` unions batch counts and drops generic/tautological skills.
-6. `generate_brief` — LLM writes a `MarketBrief` (structured output). `verify_brief`
-   compares it to the stats; failures loop back with the verifier's errors, bounded
-   by `MAX_VERIFY_RETRIES`. Leftover issues are disclosed in
-   `run_notes.assumptions` by `render_outputs` — visible, not silently accepted.
+The agent is a 15-node LangGraph `StateGraph` (`src/graph.py`) backed by a typed `AgentState` (`src/state.py`). State carries the raw request, typed `IntakeResult` and `SearchPlan` objects, an append-only `search_messages` log for tool calling, normalized postings, an operator-reduced `batch_skill_counts` list for parallel map-reduce, deterministic `market_stats`, and the final `MarketBrief`. Both the CLI (`main.py`) and the Streamlit Observatory (`app.py`) run the exact same compiled graph.
 
-State lives in `src/state.py` with reducers for message and skill accumulators;
-the graph is compiled with a `MemorySaver`, so HITL pauses survive within the
-process and each UI/CLI thread resumes independently.
+The flow has five stages, with hard caps on every loop so nothing can spin forever:
 
-## Human in the loop
+1. **Intake & Planning:** `intake_check` parses the request; clear requests go straight to `plan_search`, while ambiguous ones pause at `clarify_user`.
+2. **Bounded Retrieval:** `search_agent` calls Himalayas and JobsPipe via LangChain `@tool` wrappers (capped at 3 rounds / 10 calls, with exponential backoff). `sanitize_dedupe_grade` strips HTML, normalizes `"$120k"`-style pay strings, dedupes on title + company + location, and checks volume. Thin runs loop through `broaden_search` (at most twice); truly empty runs route to `zero_results_brief` instead of fabricating numbers.
+3. **Deterministic Stats + Parallel Skills:** `compute_market_stats` runs in ~10 ms of pure Python (currency-consistent IQR salary math, recency buckets, employer concentration). Postings fan out in 20-job batches via LangGraph `Send()` (the UI caps batch concurrency at 3) into `extract_skills_batch`, then merge in `merge_skills` behind a denylist that drops generic fluff.
+4. **Brief & Outside-Judge Verifier:** `generate_brief` writes a Pydantic `MarketBrief` from the precomputed stats. Before rendering, `verify_brief` — plain Python, not an LLM-as-a-judge — checks that every total, median, recency sum, and skill traces back to `market_stats`, and enforces `"Insufficient data for a reliable band"` whenever fewer than 5 postings disclose pay. Failed drafts loop back with the exact errors (bounded retries); anything unresolved is disclosed in `run_notes`.
 
-Two pauses, both real `interrupt()` nodes rather than prompt-side tricks:
+**Confidence thresholds:** I set `High ≥ 30` postings, `Medium ≥ 10`, and `Low < 10`. Under 10 postings, a single noisy listing swings shares by double digits; 10–29 is directional with caveats; 30+ is where employer concentration and skill rankings stabilize enough to put in front of a client.
 
-- **Clarification** (automatic when intake flags ambiguity) — the pause payload
-  includes the missing dimensions; the answer is merged into state before planning.
-- **Plan approval** (opt-in via `--approve-plan`) — shows the proposed plan;
-  Enter approves, typed JSON edits are schema-validated and replace the plan,
-  stale search messages are removed so the edited plan actually takes effect.
+## Human-in-the-loop
 
-Both front ends share the same flow: the CLI loops catching `__interrupt__`, the
-Streamlit UI renders HITL forms and streams node updates. `transcript.txt` in each
-sample captures a real exchange.
+Both pauses use native LangGraph `interrupt()` checkpoints compiled with `MemorySaver`, so execution actually freezes on a `thread_id` and resumes via `Command(resume=...)` rather than faking a multi-turn chat loop:
 
-## Output quality
+- **Clarification (`clarify_user`, automatic):** When `intake_check` flags an underspecified request like `"Engineer, Texas"`, the graph pauses with 1–3 targeted questions (discipline, seniority, work mode, exact location). On resume, the user's answer merges into state and feeds `plan_search`. Clear requests like `"Data Analyst, Bangalore"` skip this node completely.
+- **Plan approval (`approve_plan`, opt-in via `--approve-plan` or the UI toggle):** Pauses after `plan_search` so a CSM can approve the proposed queries before spending API credits, or submit edits that are validated against `SearchPlan` (clearing stale search messages so the edited plan actually runs).
 
-The LLM only writes prose; numbers come from `analysis.py`:
+## Failure modes (and what actually broke)
 
-- **Salary band** — currency-consistent IQR-filtered stats. Fewer than five
-  disclosed salaries forces the literal string "Insufficient data for a reliable
-  band"; the verifier rejects any invented range.
-- **Confidence** — deterministic thresholds (High ≥ 30 postings, Medium ≥ 10).
-  `generate_brief` clamps tags to these values before verification, because a
-  mis-tag (observed: "High" on 22 postings) otherwise costs a full regeneration.
-- **Recency** — buckets are computed and must sum to the total; the verifier checks
-  the brief didn't cherry-pick.
-- **Skills** — brief skills must come from the merged, denylisted skill counts.
-- **Outlook** — framed from the employer's perspective: fragmented demand (many
-  employers, no concentration) and fresh postings mean `Competitive`, not
-  "great time to be a candidate". Generic skills ("communication", role-name
-  tautologies) are excluded in the prompt and again in the merge denylist.
+Every serious bug I hit in live runs was a **model-discipline failure**, not a reasoning failure — and most of them only showed up once I read the LangSmith traces:
 
-## Prompting
+- **Token-cap looping killed latency:** My first full UI run on `"Data Analyst, Bangalore"` took 200.5 s. I assumed the parallel skill batches were rate-limited, but LangSmith showed all three starting together and then hitting `LengthFinishReasonError` at 1024 tokens as NIM models looped enumerating 40–60 skills, burning retries. Probing models live (which also caught `meta/llama-3.3-70b-instruct` returning HTTP 410 EOL) let me route `task="skills"` to `sarvam-105b-conversations` (1.6 s / 43 skills), lead the rest with `inkling-2-mini → minimax-m3.1-flash`, disable same-model retries, and short-circuit a redundant second `search_agent` turn. Wall time dropped from **200.5 s to 54.8 s**. (I also tested truncating descriptions to 800 chars to save tokens and rejected it immediately when skill recall collapsed from 43 to 7.)
+- **Wrong perspective & tautological skills:** Early briefs saw 46 employers chasing 56 fresh Bangalore postings and labeled the market *"Favourable"* — true for a candidate, backwards for an employer buying job ads — and listed *"Data Analysis"* as the #1 skill for a Data Analyst. Prompt tightening and the merge denylist fixed the obvious cases, though subtler role-specific tautologies can still slip through.
+- **Confidence mis-tags:** The model occasionally tagged a 22-posting insight as `High`, triggering a 27 s verification retry. Deterministically clamping confidence tags from `postings_count` before verification eliminated that class of retries.
+- **Where it still falls short:** Himalayas is remote-first (country-level eligibility, not city), so city-level depth relies heavily on JobsPipe; niche roles or markets with near-zero pay disclosure (e.g., 1/56 in Bangalore) still yield sparse compensation insight. Clarification is also single-pass — if a user gives a vague answer to the clarifying question, it goes straight into `plan_search` rather than asking a follow-up. Finally, skill extraction speed currently leans on one provider (`sarvam-105b-conversations`); if it degrades, fallback batches slow down noticeably.
 
-- Structured outputs everywhere (`IntakeResult`, `SearchPlan`, `SkillBatchResult`,
-  `MarketBrief`) so parsing failures surface as retries, not silent prose drift.
-- Skill extraction is batched (20 postings) with explicit count semantics
-  (`count` = postings mentioning the skill, bounded by batch size) and node-level
-  retries (up to 3) when a valid-but-empty batch returns.
-- The brief prompt carries the computed stats verbatim and is told not to invent
-  fields; the verifier is the enforcement layer.
+## What's next
 
-## Reliability
-
-- **Provider chain**: `inkling-2-mini → minimax-m3.1-flash → sarvam-105b →
-  sarvam-105b-conversations → OpenAI`. Fallbacks are used, not retried-same-model,
-  so a stalling model cannot burn its timeout twice.
-- **Per-task routing**: skill extraction leads with `sarvam-105b-conversations`
-  (probed at 1.6 s / 43 skill entries on a real 20-posting batch, versus NIM models
-  looping to the output cap enumerating 40–60 skills).
-- **Degradation**: exhausted LLM providers raise with per-provider errors; analysis
-  itself is provider-independent, so partial results stay inspectable. Tool failures
-  return empty results and trip the volume gate (`broaden_search` / `zero_results_brief`)
-  instead of pretending data exists.
-- **Budgets**: search rounds/calls, broadening attempts and verify retries are all
-  capped; no unbounded loops.
-
-## Performance
-
-A 200.5 s LangSmith trace drove three fixes:
-
-- Skill batches were not queued — NIM models were hitting `LengthFinishReasonError`
-  at the 1024-token cap. Sarvam-first skills + 2048-token cap fixed it.
-- A second `search_agent` turn wasted 8–12 s re-reading tool output; the ≥ 3-call
-  route shortcut removed it.
-- One verify failure (mis-tagged confidence) cost a 27 s regeneration; deterministic
-  clamping removed that class.
-
-Result: 54.8 s CLI wall time on the same query, clean first-shot verification;
-UI runs complete end-to-end in roughly a minute including the HITL pause.
-
-## Observability
-
-Env-based LangSmith auto-tracing (`LANGSMITH_API_KEY`, on by default when set)
-captures graph, node, LLM and tool spans with no callback wiring — the same traces
-used for the performance work above. `LANGSMITH_TRACING=false` disables it cleanly;
-without a key the app makes no observability network calls.
-
-## Trade-offs and next steps
-
-- `MemorySaver` keeps the demo dependency-free but pauses die with the process;
-  a SQLite saver is the obvious upgrade.
-- Clarification currently feeds the plan directly instead of re-running intake.
-- Himalayas is remote-first, so "Bangalore" narrows by country eligibility rather
-  than city; JobsPipe supplies local volume.
-- Salary normalization is single-currency per run; per-posting FX conversion is
-  deliberately out of scope for the assessment.
-- Search results are not cached; repeated runs re-spend JobsPipe credits.
+- **Durable checkpointing:** Swap `MemorySaver` for `SqliteSaver` or Postgres so paused HITL threads survive server restarts, and add a LangGraph `Store` to remember recruiter preferences (default currency, target markets) across runs.
+- **Query caching:** Add a short-TTL cache keyed on normalized `(query, country, recency)` so repeated or iterative runs don't re-spend JobsPipe credits.
+- **Two-turn clarification & multi-currency FX:** Loop partial clarification answers back through `intake_check` (capped at 2 turns), and add live FX normalization so cross-border requisitions don't drop non-local salaries.

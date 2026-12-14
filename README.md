@@ -60,6 +60,17 @@ HITL exchange). Two live samples are committed:
 - [`samples/ambiguous_run/`](samples/ambiguous_run/) — ambiguous request, real
   clarification pause (40 postings, Competitive).
 
+## UI
+
+![ReqScout Observatory — live graph trace, stats ribbon and execution log](img/1.png)
+
+The Stats & Skills Audit tab (deterministic market stats, verifier result, skill
+frequency) and the Structured JSON output:
+
+| Stats & Skills Audit | Structured JSON |
+| --- | --- |
+| ![Stats and skills audit tab](img/2.png) | ![Structured JSON tab](img/3.png) |
+
 ## How it works
 
 ```
@@ -108,7 +119,7 @@ OpenAI`; `task="skills"` starts at `sarvam-105b-conversations`.
 
 `brief.md` / `brief.json` contain: summary, confidence-tagged insights (High ≥ 30
 postings, Medium ≥ 10), suggested title, target salary band, lead JD skills, and a
-hiring outlook (`Competitive` / `Moderate` / `Favorable`). With fewer than five
+hiring outlook (`Favourable` / `Competitive` / `Hard to fill`). With fewer than five
 disclosed salaries the band reads *"Insufficient data for a reliable band"* — the
 verifier enforces this rather than letting the LLM interpolate.
 
