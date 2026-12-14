@@ -72,6 +72,11 @@ itself is unit-tested offline in `tests/test_eval.py` (part of `pytest tests/ -q
 
 ## UI
 
+Streamlit was a rapid-prototyping choice for the UI: it put the live graph trace,
+HITL forms, and verification audit in front of reviewers without a separate
+frontend build or deployment pipeline. The CLI (`main.py`) remains the canonical
+runner; both front ends execute the same compiled graph.
+
 ![ReqScout Observatory — live graph trace, stats ribbon and execution log](img/observatory.png)
 
 The Stats & Skills Audit tab (deterministic market stats, verifier result, skill
