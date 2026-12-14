@@ -11,9 +11,6 @@ brief: competitive outlook, lead JD skills, salary band, and confidence-tagged
 insights. Every number in the brief is checked against the computed stats before
 the run completes.
 
-**Live demo:** https://reqscout-tgvrkhvu9bvsckxzostzcx.streamlit.app/ — the same
-Streamlit UI, deployed on Streamlit Community Cloud with keys held in its secrets.
-
 ## Features
 
 - **HITL by design** — pauses for clarification on ambiguous requests and,
