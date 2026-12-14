@@ -62,42 +62,18 @@ HITL exchange). Two live samples are committed:
 
 ## UI
 
-![ReqScout Observatory — live graph trace, stats ribbon and execution log](img/1.png)
+![ReqScout Observatory — live graph trace, stats ribbon and execution log](img/observatory.png)
 
 The Stats & Skills Audit tab (deterministic market stats, verifier result, skill
 frequency) and the Structured JSON output:
 
 | Stats & Skills Audit | Structured JSON |
 | --- | --- |
-| ![Stats and skills audit tab](img/2.png) | ![Structured JSON tab](img/3.png) |
+| ![Stats and skills audit tab](img/stats-skills-audit.png) | ![Structured JSON tab](img/structured-json.png) |
 
 ## How it works
 
-```mermaid
-flowchart LR
-    START([start]) --> INTAKE[intake_check]
-    INTAKE -->|ambiguous| CLARIFY[clarify_user<br/>HITL]
-    INTAKE -->|clear| PLAN[plan_search]
-    CLARIFY --> PLAN
-    PLAN -->|"--approve-plan"| APPROVE[approve_plan<br/>HITL]
-    PLAN -->|skip| SEARCH[search_agent]
-    APPROVE --> SEARCH
-    SEARCH <-->|tool calls| TOOLS[tools]
-    SEARCH --> SANITIZE[sanitize_dedupe_grade]
-    TOOLS --> SANITIZE
-    SANITIZE -->|thin| BROADEN[broaden_search]
-    SANITIZE -->|empty| ZERO[zero_results_brief]
-    SANITIZE -->|enough| STATS[compute_market_stats]
-    BROADEN --> SEARCH
-    ZERO --> RENDER[render_outputs]
-    STATS -->|Send xN| SKILLS[extract_skills_batch]
-    SKILLS --> MERGE[merge_skills]
-    MERGE --> BRIEF[generate_brief]
-    BRIEF --> VERIFY[verify_brief]
-    VERIFY -->|errors| BRIEF
-    VERIFY -->|pass| RENDER
-    RENDER --> END([end])
-```
+![ReqScout architecture — 15-node LangGraph pipeline with HITL pauses, bounded search loop, parallel skill extraction and verifier retry](img/architecture-diagram.png)
 
 - **Gates** (`graph.py`): intake clarity, optional plan approval, tool round/call
   budgets, thin-volume broadening, verify retries.
