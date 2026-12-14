@@ -1,0 +1,123 @@
+[
+  {
+    "name": "clear_data_analyst_blr",
+    "query": "Data Analyst, Bangalore",
+    "passed": true,
+    "latency_s": 24.1,
+    "clarification_paused": false,
+    "postings": 56,
+    "outlook": "Competitive",
+    "top_skills": [
+      "SQL",
+      "Python",
+      "Power BI",
+      "SAP",
+      "Databricks",
+      "Excel",
+      "Snowflake"
+    ],
+    "checks": [
+      {
+        "name": "verifier_clean",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "volume_ok",
+        "pass": true,
+        "detail": "total_postings=56, required>=15"
+      },
+      {
+        "name": "confidence_tags_ok",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "outlook_valid",
+        "pass": true,
+        "detail": "outlook='Competitive'"
+      },
+      {
+        "name": "salary_band_rule_ok",
+        "pass": true,
+        "detail": "disclosed=1; band='Insufficient data for a reliable band (single disclosed figure: 690000 INR)'"
+      },
+      {
+        "name": "skills_grounded",
+        "pass": true,
+        "detail": "ungrounded=[] generic=[]"
+      },
+      {
+        "name": "recency_sums_to_total",
+        "pass": true,
+        "detail": "recency_sum=56, total=56"
+      },
+      {
+        "name": "clarification_expectation",
+        "pass": true,
+        "detail": "paused=False, expected=False"
+      }
+    ]
+  },
+  {
+    "name": "ambiguous_engineer_tx",
+    "query": "Engineer, Texas",
+    "passed": true,
+    "latency_s": 44.5,
+    "clarification_paused": true,
+    "postings": 56,
+    "outlook": "Competitive",
+    "top_skills": [
+      "Python",
+      "PostgreSQL",
+      "Kubernetes",
+      "SQL",
+      "Java",
+      "Go",
+      "REST APIs",
+      "CI/CD"
+    ],
+    "checks": [
+      {
+        "name": "verifier_clean",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "volume_ok",
+        "pass": true,
+        "detail": "total_postings=56, required>=15"
+      },
+      {
+        "name": "confidence_tags_ok",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "outlook_valid",
+        "pass": true,
+        "detail": "outlook='Competitive'"
+      },
+      {
+        "name": "salary_band_rule_ok",
+        "pass": true,
+        "detail": "disclosed=31; band='$115,000–$187,500 (IQR; median $154,400)'"
+      },
+      {
+        "name": "skills_grounded",
+        "pass": true,
+        "detail": "ungrounded=[] generic=[]"
+      },
+      {
+        "name": "recency_sums_to_total",
+        "pass": true,
+        "detail": "recency_sum=56, total=56"
+      },
+      {
+        "name": "clarification_expectation",
+        "pass": true,
+        "detail": "paused=True, expected=True"
+      }
+    ]
+  }
+]
