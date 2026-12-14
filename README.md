@@ -60,6 +60,19 @@ HITL exchange). Two live samples are committed:
 - [`samples/ambiguous_run/`](samples/ambiguous_run/) — ambiguous request, real
   clarification pause (40 postings, Competitive).
 
+## Eval
+
+```bash
+python eval_run.py   # live eval: 2 fixed cases end-to-end (clear + ambiguous/HITL)
+```
+
+Re-scores each finished brief independently of the graph's own verifier: volume,
+confidence tags vs thresholds, outlook labels, the sparse-salary band rule, skill
+grounding/denylist, recency sums, and that the clarification pause actually fired.
+Latest run: **2/2 PASS** (56 postings each, Competitive, 24–45s) — see
+`eval_results.json`. It spends real API credits, so it's a manual gate; the scorer
+itself is unit-tested offline in `tests/test_eval.py` (part of `pytest tests/ -q`).
+
 ## UI
 
 ![ReqScout Observatory — live graph trace, stats ribbon and execution log](img/observatory.png)
