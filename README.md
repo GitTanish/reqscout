@@ -73,17 +73,30 @@ frequency) and the Structured JSON output:
 
 ## How it works
 
-```
-intake_check ──ambiguous──> clarify_user [HITL] ──┐
-      └─────────clear─────────────────────────────┴─> plan_search
-plan_search ──(--approve-plan)──> approve_plan [HITL] ──> search_agent ⇄ tools
-                                                          (bounded rounds/calls)
-search_agent/tools ─> sanitize_dedupe_grade ──thin/empty──> broaden_search ↺ / zero_results_brief
-                    └─> compute_market_stats ─> extract_skills_batch ×N (Send, parallel) ─> merge_skills
-                                                                                              └─> generate_brief
-                                                                                                    └─> verify_brief
-                                                                                                          ├─fail─> retry
-                                                                                                          └─pass─> render_outputs
+```mermaid
+flowchart LR
+    START([start]) --> INTAKE[intake_check]
+    INTAKE -->|ambiguous| CLARIFY[clarify_user<br/>HITL]
+    INTAKE -->|clear| PLAN[plan_search]
+    CLARIFY --> PLAN
+    PLAN -->|"--approve-plan"| APPROVE[approve_plan<br/>HITL]
+    PLAN -->|skip| SEARCH[search_agent]
+    APPROVE --> SEARCH
+    SEARCH <-->|tool calls| TOOLS[tools]
+    SEARCH --> SANITIZE[sanitize_dedupe_grade]
+    TOOLS --> SANITIZE
+    SANITIZE -->|thin| BROADEN[broaden_search]
+    SANITIZE -->|empty| ZERO[zero_results_brief]
+    SANITIZE -->|enough| STATS[compute_market_stats]
+    BROADEN --> SEARCH
+    ZERO --> RENDER[render_outputs]
+    STATS -->|Send xN| SKILLS[extract_skills_batch]
+    SKILLS --> MERGE[merge_skills]
+    MERGE --> BRIEF[generate_brief]
+    BRIEF --> VERIFY[verify_brief]
+    VERIFY -->|errors| BRIEF
+    VERIFY -->|pass| RENDER
+    RENDER --> END([end])
 ```
 
 - **Gates** (`graph.py`): intake clarity, optional plan approval, tool round/call
